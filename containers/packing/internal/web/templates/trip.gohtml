@@ -1,0 +1,58 @@
+{{define "content"}}{{$t := .Trip}}
+<header class="topbar">
+  <a class="icon-btn" href="/" title="All trips" aria-label="All trips">{{icon "caret-left"}}</a>
+  <div class="topbar-actions">
+    <button type="button" class="icon-btn" data-hide-packed aria-pressed="false" title="Hide packed items" aria-label="Hide packed items">{{icon "eye-slash"}}</button>
+    <details class="menu">
+      <summary class="icon-btn" title="More actions" aria-label="More actions">{{icon "dots-three-vertical"}}</summary>
+      <div class="menu-panel">
+        <a href="/trips/{{$t.ID}}/edit">{{icon "pencil-simple"}}<span>Edit trip</span></a>
+        <a href="/trips/new?from={{$t.ID}}">{{icon "copy"}}<span>Start new trip from this one</span></a>
+        <button type="button" class="danger" data-open="delete-trip">{{icon "trash"}}<span>Delete trip</span></button>
+      </div>
+    </details>
+  </div>
+</header>
+
+<section class="trip-hero">
+  <span class="tile-icon lg">{{icon $t.Icon}}</span>
+  <div class="trip-hero-text">
+    <h1>{{$t.Name}}</h1>
+    <p class="meta">
+      {{if $t.Destination}}<span>{{icon "map-pin"}}{{$t.Destination}}</span>{{end}}
+      <span>{{icon "calendar-blank"}}{{dateRange $t.Start $t.End}}</span>
+      {{with when $t}}<span class="pill accent">{{.}}</span>{{end}}
+    </p>
+  </div>
+  <button type="button" class="btn secondary hero-action" data-open="add-preset">{{icon "list-checks"}}<span>Add preset</span></button>
+</section>
+
+{{template "trip_body" $t}}
+
+<dialog id="add-preset" class="sheet" aria-labelledby="add-preset-title">
+  <form hx-post="/trips/{{$t.ID}}/presets" hx-target="#trip-body" hx-swap="outerHTML" data-close-on-success>
+    <h2 id="add-preset-title">Add presets</h2>
+    <p class="muted">Each preset lands in its own section. Items already in that section are skipped.</p>
+    <div class="preset-picks">
+      {{range .Presets}}{{template "preset_pick" (pick . false)}}{{end}}
+    </div>
+    <div class="sheet-actions">
+      <button type="button" class="btn ghost" data-close>Cancel</button>
+      <button class="btn primary">{{icon "plus"}}<span>Add to trip</span></button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="delete-trip" class="sheet" aria-labelledby="delete-trip-title">
+  <form method="post" action="/trips/{{$t.ID}}/delete">
+    <h2 id="delete-trip-title">Delete “{{$t.Name}}”?</h2>
+    <p class="muted">This removes the trip and its whole packing list for everyone. It can't be undone.</p>
+    <div class="sheet-actions">
+      <button type="button" class="btn ghost" data-close>Cancel</button>
+      <button class="btn danger">{{icon "trash"}}<span>Delete trip</span></button>
+    </div>
+  </form>
+</dialog>
+
+<datalist id="people">{{range .People}}<option value="{{.}}">{{end}}</datalist>
+{{end}}

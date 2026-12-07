@@ -12,6 +12,13 @@ services:
         subtitle: "Purchase & warranty tracker"
         tag: "Office"
         url: "https://receipts.dankers.io"
+  - name: "Household"
+    icon: "fas fa-suitcase-rolling"
+    items:
+      - name: "Packing"
+        subtitle: "Shared packing lists for trips"
+        tag: "Travel"
+        url: "https://packing.dankers.io"
   - name: "Media"
     items:
       - name: "jellyfin"

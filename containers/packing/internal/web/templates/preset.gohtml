@@ -1,0 +1,42 @@
+{{define "content"}}{{$p := .Preset}}
+<header class="topbar">
+  <a class="icon-btn" href="/presets" title="All presets" aria-label="All presets">{{icon "caret-left"}}</a>
+  <button type="button" class="icon-btn danger" data-open="delete-preset" title="Delete preset" aria-label="Delete preset">{{icon "trash"}}</button>
+</header>
+
+<section class="trip-hero">
+  <span class="tile-icon lg">{{icon $p.Icon}}</span>
+  <div class="trip-hero-text">
+    <h1>{{$p.Name}}</h1>
+    <p class="meta"><span>Changes to items save instantly. Trips that already use this preset keep their own copy.</span></p>
+  </div>
+</section>
+
+{{template "preset_items" $p}}
+
+<form method="post" action="/presets/{{$p.ID}}" class="form card">
+  <h2 class="card-title">Details</h2>
+  {{if .Error}}<p class="form-error" role="alert">{{.Error}}</p>{{end}}
+  <label class="field">
+    <span class="label">Name</span>
+    <input name="name" value="{{$p.Name}}" required maxlength="80" autocomplete="off">
+  </label>
+  {{template "icon_picker" (iconChoices $p.Icon)}}
+  <div class="form-actions">
+    <button class="btn primary">{{icon "check"}}<span>Save details</span></button>
+  </div>
+</form>
+
+<dialog id="delete-preset" class="sheet" aria-labelledby="delete-preset-title">
+  <form method="post" action="/presets/{{$p.ID}}/delete">
+    <h2 id="delete-preset-title">Delete “{{$p.Name}}”?</h2>
+    <p class="muted">Trips that already use it keep their items.</p>
+    <div class="sheet-actions">
+      <button type="button" class="btn ghost" data-close>Cancel</button>
+      <button class="btn danger">{{icon "trash"}}<span>Delete preset</span></button>
+    </div>
+  </form>
+</dialog>
+
+<datalist id="people">{{range .People}}<option value="{{.}}">{{end}}</datalist>
+{{end}}

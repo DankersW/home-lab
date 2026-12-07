@@ -12,6 +12,18 @@ http:
           X-Frame-Options: "SAMEORIGIN"
           Referrer-Policy: "strict-origin-when-cross-origin"
 
+    packing-headers:
+      headers:
+        customRequestHeaders:
+          # TLS terminates at Cloudflare; tell the backend the original scheme.
+          # Cf-Access-Authenticated-User-Email passes through: packing rejects
+          # requests without it.
+          X-Forwarded-Proto: "https"
+        customResponseHeaders:
+          X-Content-Type-Options: "nosniff"
+          X-Frame-Options: "SAMEORIGIN"
+          Referrer-Policy: "strict-origin-when-cross-origin"
+
     dozzle-headers:
       headers:
         customRequestHeaders:

@@ -11,6 +11,11 @@ http:
           - url: "http://receipts:8080"
         passHostHeader: true
 
+    packing:
+      loadBalancer:
+        servers:
+          - url: "http://packing:8080"
+
     dozzle:
       loadBalancer:
         servers:

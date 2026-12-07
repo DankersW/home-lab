@@ -1,0 +1,26 @@
+{{define "content"}}
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Packing</p>
+    <h1>Presets</h1>
+  </div>
+</header>
+<p class="muted lead">Reusable lists. Adding one to a trip copies its items into a section with the same name.</p>
+
+<form method="post" action="/presets" class="new-section card{{if .Error}} invalid{{end}}">
+  <span class="add-ico">{{icon "plus"}}</span>
+  <input name="name" value="{{.NewName}}" placeholder="New preset, e.g. Camping" required maxlength="80" autocomplete="off" aria-label="New preset name"{{if .Error}} aria-invalid="true" aria-describedby="preset-error"{{end}}>
+  <button class="btn primary sm">Create</button>
+</form>
+{{if .Error}}<p class="field-error" id="preset-error" role="alert">{{.Error}}</p>{{end}}
+
+<div class="tile-grid group">
+  {{range .Presets}}
+  <a class="tile preset-tile" href="/presets/{{.ID}}">
+    <span class="tile-icon">{{icon .Icon}}</span>
+    <span class="tile-name">{{.Name}}</span>
+    <span class="tile-sub">{{.ItemCount}} item{{if ne .ItemCount 1}}s{{end}}</span>
+  </a>
+  {{end}}
+</div>
+{{end}}

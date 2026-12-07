@@ -26,6 +26,22 @@ services:
       MINIO_SECRET_KEY_FILE: /run/secrets/minio_secret_key
       REQUIRE_AUTH: "true"
 
+  packing:
+    build:
+      context: ./containers/packing
+    image: homelab/packing:latest
+    container_name: homelab_packing
+    restart: unless-stopped
+    user: "1000:1000"
+    volumes:
+      - ./containers/packing/data:/data
+    networks:
+      - homelab
+    environment:
+      LISTEN_ADDR: ":8080"
+      SQLITE_PATH: /data/packing.db
+      REQUIRE_AUTH: "true"
+
   minio:
     image: minio/minio:RELEASE.2025-09-07T16-13-09Z
     container_name: homelab_minio

@@ -14,6 +14,14 @@ http:
       middlewares:
         - receipts-headers
 
+    packing:
+      rule: "Host(`packing.dankers.io`)"
+      service: packing
+      entryPoints:
+        - web
+      middlewares:
+        - packing-headers
+
     dozzle:
       rule: "Host(`status.dankers.io`)"
       service: dozzle

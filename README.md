@@ -17,12 +17,12 @@ applied on startup.
 ## Local development
 
 Run the app services on `127.0.0.1` without the edge (no Traefik, no Cloudflare
-Tunnel). Cloudflare Access is absent locally, so dev disables auth on `receipts`
-and `dozzle` and remaps the colliding `:8080` ports.
+Tunnel). Cloudflare Access is absent locally, so dev disables auth on `receipts`,
+`packing` and `dozzle` and remaps the colliding `:8080` ports.
 
 ```sh
 make bootstrap  # once: create data dirs + minio secrets
-make up         # build + start (receipts, minio, dozzle)
+make up         # build + start (receipts, packing, minio, dozzle)
 make logs       # follow logs
 make down       # stop
 ```
@@ -30,6 +30,7 @@ make down       # stop
 | Service | URL |
 | --- | --- |
 | receipts | http://localhost:8080 |
+| packing | http://localhost:8083 |
 | minio (console) | http://localhost:9001 |
 | dozzle | http://localhost:8082 |
 

@@ -1,0 +1,48 @@
+{{define "content"}}
+<header class="topbar">
+  <a class="icon-btn" href="{{.BackURL}}" title="Back" aria-label="Back">{{icon "caret-left"}}</a>
+</header>
+
+<h1 class="page-title">{{.Title}}</h1>
+{{if .SourceTrip}}<p class="muted lead">Copies every section and item from {{.SourceTrip.Name}}, all unpacked.</p>{{end}}
+
+<form method="post" action="{{.Action}}" class="form card">
+  {{if .Error}}<p class="form-error" role="alert">{{.Error}}</p>{{end}}
+  {{if .SourceTrip}}<input type="hidden" name="from" value="{{.SourceTrip.ID}}">{{end}}
+
+  <label class="field">
+    <span class="label">Name</span>
+    <input name="name" value="{{.Trip.Name}}" required maxlength="80" placeholder="Vacation X" autocomplete="off">
+  </label>
+  <label class="field">
+    <span class="label">Destination <em>optional</em></span>
+    <input name="destination" value="{{.Trip.Destination}}" maxlength="80" placeholder="Lisbon" autocomplete="off">
+  </label>
+  <div class="field-row">
+    <label class="field">
+      <span class="label">From</span>
+      <input type="date" name="start" value="{{isoDate .Trip.Start}}" required>
+    </label>
+    <label class="field">
+      <span class="label">To</span>
+      <input type="date" name="end" value="{{isoDate .Trip.End}}" required>
+    </label>
+  </div>
+
+  {{template "icon_picker" (iconChoices .Trip.Icon)}}
+
+  {{if .Presets}}
+  <fieldset class="field">
+    <legend>Start from presets <em>optional</em></legend>
+    <div class="preset-picks">
+      {{range .Presets}}{{template "preset_pick" (pick . (hasID $.PresetIDs .ID))}}{{end}}
+    </div>
+  </fieldset>
+  {{end}}
+
+  <div class="form-actions">
+    <a class="btn ghost" href="{{.BackURL}}">Cancel</a>
+    <button class="btn primary">{{icon "check"}}<span>{{.SubmitLabel}}</span></button>
+  </div>
+</form>
+{{end}}

@@ -1,0 +1,163 @@
+{{/* Trip body: progress plus sections. Polled every 5s and returned by every
+     trip mutation, so it is the single source of truth for the page. */}}
+{{define "trip_body"}}
+<div id="trip-body" hx-get="/trips/{{.ID}}/body" hx-trigger="every 5s [canPoll()]" hx-swap="outerHTML">
+  <div class="progress-card">
+    <div class="progress-text">
+      <span><strong>{{.Packed}}</strong> of {{.Total}} packed</span>
+      <span class="progress-pct">{{percent .Packed .Total}}%</span>
+    </div>
+    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{percent .Packed .Total}}" aria-label="Packing progress">
+      <span style="--pct:{{percent .Packed .Total}}"></span>
+    </div>
+  </div>
+
+  <div class="sections" hx-target="#trip-body" hx-swap="outerHTML" hx-sync="#trip-body:replace">
+    {{if not .Sections}}
+    <div class="empty card">
+      <span class="tile-icon">{{icon "package"}}</span>
+      <p>Nothing to pack yet. Add a preset, or create a section below.</p>
+      <button type="button" class="btn primary" data-open="add-preset">{{icon "list-checks"}}<span>Add preset</span></button>
+    </div>
+    {{end}}
+    {{range .Sections}}{{template "section" (card $.ID .)}}{{end}}
+
+    <form class="new-section card" hx-post="/trips/{{.ID}}/sections" data-refocus="new-section">
+      <span class="add-ico">{{icon "plus"}}</span>
+      <input name="name" placeholder="New section, e.g. Snacks" required maxlength="80" autocomplete="off" aria-label="New section name">
+      <button class="btn secondary sm">Add section</button>
+    </form>
+  </div>
+</div>
+{{end}}
+
+{{define "section"}}{{$s := .Section}}
+<details class="section card{{if $s.IsComplete}} complete{{end}}" data-section="{{$s.ID}}"{{if not $s.IsComplete}} open{{end}}>
+  <summary>
+    <span class="section-title">
+      <span class="section-name">{{$s.Name}}</span>
+      <span class="section-count">{{if $s.IsComplete}}{{icon "check"}}{{end}}{{$s.Packed}}/{{len $s.Items}}</span>
+    </span>
+    <span class="caret">{{icon "caret-down"}}</span>
+  </summary>
+  <div class="bar thin"><span style="--pct:{{percent $s.Packed (len $s.Items)}}"></span></div>
+  <ul class="items">
+    {{range $s.Items}}
+    <li class="item{{if .IsPacked}} packed{{end}}">
+      <label class="check">
+        <input type="checkbox" id="item-{{.ID}}" name="packed" value="true"{{if .IsPacked}} checked{{end}}
+          hx-post="/trips/{{$.TripID}}/items/{{.ID}}/packed" hx-trigger="change">
+        <span class="box">{{icon "check"}}</span>
+        <span class="item-name">{{.Name}}</span>
+      </label>
+      {{template "item_chips" .}}
+      <button type="button" class="icon-btn ghost remove" title="Remove from this trip" aria-label="Remove {{.Name}} from this trip"
+        hx-post="/trips/{{$.TripID}}/items/{{.ID}}/delete">{{icon "x"}}</button>
+    </li>
+    {{end}}
+  </ul>
+  <form class="add-item" hx-post="/trips/{{.TripID}}/sections/{{$s.ID}}/items" data-refocus="section-{{$s.ID}}">
+    {{template "item_fields"}}
+  </form>
+  <div class="section-foot">
+    <button type="button" class="btn ghost sm danger" hx-post="/trips/{{.TripID}}/sections/{{$s.ID}}/delete"
+      hx-confirm="Remove the whole “{{$s.Name}}” section from this trip?">{{icon "trash"}}<span>Remove section</span></button>
+  </div>
+</details>
+{{end}}
+
+{{define "item_chips"}}
+{{- if .Quantity}}<span class="chip">×{{.Quantity}}</span>{{end -}}
+{{- if .Person}}<span class="chip person">{{icon "user"}}{{.Person}}</span>{{end -}}
+{{end}}
+
+{{/* Quantity and person stay folded away until the name field is in use. */}}
+{{define "item_fields"}}
+<div class="add-row">
+  <span class="add-ico">{{icon "plus"}}</span>
+  <input name="name" placeholder="Add item" required maxlength="80" autocomplete="off" aria-label="Item name">
+</div>
+<div class="add-extra">
+  <input name="quantity" type="number" min="1" max="999" inputmode="numeric" placeholder="Qty" aria-label="Quantity (optional)">
+  <input name="person" list="people" maxlength="40" placeholder="Person" autocomplete="off" aria-label="Person (optional)">
+  <button class="btn primary sm">Add</button>
+</div>
+{{end}}
+
+{{define "undo_toast"}}
+<div id="toast" class="toast-region" aria-live="polite" hx-swap-oob="true">
+  <form class="toast" hx-post="/trips/{{.TripID}}/sections/{{.SectionID}}/items" hx-target="#trip-body" hx-swap="outerHTML" data-toast>
+    <span class="toast-text">Removed “{{.Item.Name}}”</span>
+    <input type="hidden" name="name" value="{{.Item.Name}}">
+    <input type="hidden" name="quantity" value="{{.Item.Quantity}}">
+    <input type="hidden" name="person" value="{{.Item.Person}}">
+    <input type="hidden" name="packed" value="{{.Item.IsPacked}}">
+    <input type="hidden" name="position" value="{{.Item.Position}}">
+    <button class="toast-action">{{icon "arrow-counter-clockwise"}}<span>Undo</span></button>
+  </form>
+</div>
+{{end}}
+
+{{define "preset_items"}}
+<div id="preset-items" class="section card" hx-target="#preset-items" hx-swap="outerHTML">
+  <div class="section-title static">
+    <span class="section-name">Items</span>
+    <span class="section-count">{{len .Items}}</span>
+  </div>
+  <ul class="items">
+    {{range .Items}}
+    <li class="item">
+      <span class="item-name">{{.Name}}</span>
+      {{template "item_chips" .}}
+      <button type="button" class="icon-btn ghost remove" title="Remove from preset" aria-label="Remove {{.Name}} from preset"
+        hx-post="/presets/{{$.ID}}/items/{{.ID}}/delete">{{icon "x"}}</button>
+    </li>
+    {{else}}
+    <li class="item empty-row">No items yet. Add the first one below.</li>
+    {{end}}
+  </ul>
+  <form class="add-item" hx-post="/presets/{{.ID}}/items" data-refocus="preset">
+    {{template "item_fields"}}
+  </form>
+</div>
+{{end}}
+
+{{define "trip_tile"}}
+<a class="tile trip-tile" href="/trips/{{.ID}}">
+  <span class="tile-top">
+    <span class="tile-icon">{{icon .Icon}}</span>
+    <span class="ring" style="--pct:{{percent .Packed .Total}}" title="{{.Packed}} of {{.Total}} packed">{{percent .Packed .Total}}%</span>
+  </span>
+  <span class="tile-name">{{.Name}}</span>
+  {{if .Destination}}<span class="tile-sub">{{.Destination}}</span>{{end}}
+  <span class="tile-foot">
+    <span>{{dateRange .Start .End}}</span>
+    {{with when .}}<span class="pill accent">{{.}}</span>{{end}}
+  </span>
+</a>
+{{end}}
+
+{{define "preset_pick"}}
+<label class="pick">
+  <input type="checkbox" name="preset" value="{{.Preset.ID}}"{{if .Checked}} checked{{end}}>
+  <span class="pick-body">
+    {{icon .Preset.Icon}}
+    <span class="pick-name">{{.Preset.Name}}</span>
+    <span class="pick-count">{{.Preset.ItemCount}}</span>
+  </span>
+</label>
+{{end}}
+
+{{define "icon_picker"}}
+<fieldset class="field">
+  <legend>Icon</legend>
+  <div class="icon-grid">
+    {{range .Icons}}
+    <label class="icon-choice" title="{{.}}">
+      <input type="radio" name="icon" value="{{.}}"{{if eq . $.Selected}} checked{{end}}>
+      <span>{{icon .}}<span class="sr-only">{{.}}</span></span>
+    </label>
+    {{end}}
+  </div>
+</fieldset>
+{{end}}

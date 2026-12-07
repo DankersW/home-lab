@@ -1,0 +1,33 @@
+{{define "layout"}}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d1113">
+  <title>{{.Title}} · Packing</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/htmx.min.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <main class="app">
+    {{template "content" .}}
+  </main>
+
+  <nav class="tabbar" aria-label="Sections">
+    <a href="/" class="tab{{if eq .Tab "trips"}} active{{end}}"{{if eq .Tab "trips"}} aria-current="page"{{end}}>
+      {{icon "suitcase-rolling"}}<span>Trips</span>
+    </a>
+    <a href="/presets" class="tab{{if eq .Tab "presets"}} active{{end}}"{{if eq .Tab "presets"}} aria-current="page"{{end}}>
+      {{icon "list-checks"}}<span>Presets</span>
+    </a>
+  </nav>
+
+  <div id="toast" class="toast-region" aria-live="polite"></div>
+</body>
+</html>
+{{end}}

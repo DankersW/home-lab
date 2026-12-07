@@ -7,6 +7,11 @@ infra/pi/*.img.xz
 infra/pi/SHA256SUMS
 
 containers/receipts/data/
+# Keep the (empty) dir tracked so a fresh deploy checkout creates it owned by
+# the deploy user; Docker would otherwise create it as root and the non-root
+# container could not write its database.
+containers/packing/data/*
+!containers/packing/data/.gitkeep
 containers/minio/data/
 containers/adguardhome/work/
 backups/
