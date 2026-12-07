@@ -13,7 +13,6 @@ containers/receipts/data/
 containers/packing/data/*
 !containers/packing/data/.gitkeep
 containers/minio/data/
-containers/adguardhome/work/
 backups/
 docker-compose.override.yml
 

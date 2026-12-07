@@ -7,7 +7,7 @@ bootstrap:
 	mkdir -p containers/receipts/data
 	mkdir -p containers/receipts/data/tmp
 	mkdir -p containers/minio/data
-	mkdir -p containers/adguardhome/work
+	mkdir -p containers/packing/data
 	mkdir -p containers/homer/assets
 	$(MAKE) -s init-secrets
 
@@ -40,8 +40,9 @@ logs:
 
 .PHONY: backup
 backup:
-	mkdir -p $(BACKUP_DIR)
+	mkdir -p $(BACKUP_DIR) $(BACKUP_DIR)/packing
 	docker compose run --rm -v $(BACKUP_DIR):/backup receipts /usr/local/bin/backup
+	docker compose run --rm -v $(BACKUP_DIR)/packing:/backup packing /usr/local/bin/backup
 
 
 .PHONY: flash
