@@ -18,11 +18,11 @@
 
 ```yml
 # containers/backup/Dockerfile — builds the app backup programs from source, adds them to resticker
-FROM golang:1.25-alpine AS receipts
+FROM golang:1.27-alpine AS receipts
 COPY --from=receipts-src . /src
 RUN cd /src && CGO_ENABLED=0 go build -o /out/receipts-backup ./cmd/backup
 
-FROM golang:1.25-alpine AS packing
+FROM golang:1.27-alpine AS packing
 COPY --from=packing-src . /src
 RUN cd /src && CGO_ENABLED=0 go build -o /out/packing-backup ./cmd/backup
 
