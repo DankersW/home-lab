@@ -5,7 +5,7 @@
     <h1>Presets</h1>
   </div>
 </header>
-<p class="muted lead">Reusable lists. Adding one to a trip copies its items into a section with the same name.</p>
+<p class="muted lead">Reusable lists. Adding one to a trip copies its items into a section with the same name. Open a preset to give it sub-presets, like Outdoor for Climbing.</p>
 
 <form method="post" action="/presets" class="new-section card{{if .Error}} invalid{{end}}">
   <span class="add-ico">{{icon "plus"}}</span>
@@ -19,7 +19,7 @@
   <a class="tile preset-tile" href="/presets/{{.ID}}">
     <span class="tile-icon">{{icon .Icon}}</span>
     <span class="tile-name">{{.Name}}</span>
-    <span class="tile-sub">{{.ItemCount}} item{{if ne .ItemCount 1}}s{{end}}</span>
+    <span class="tile-sub">{{.ItemCount}} item{{if ne .ItemCount 1}}s{{end}}{{with len .SubPresets}} · {{.}} sub-preset{{if ne . 1}}s{{end}}{{end}}</span>
   </a>
   {{end}}
 </div>

@@ -198,6 +198,41 @@ func TestPresetEditing(t *testing.T) {
 	assert.Contains(t, page.Body.String(), "Camping trip")
 }
 
+func TestSubPresets(t *testing.T) {
+	const climbingPath = "/presets/7" // seeded by migration 0002
+	c := newClient(t, true)
+
+	created := c.do(http.MethodPost, climbingPath+"/subpresets", url.Values{"name": {"Outdoor"}})
+	require.Equal(t, http.StatusSeeOther, created.Code, created.Body.String())
+	outdoorPath := created.Header().Get("Location")
+	outdoorID := strings.TrimPrefix(outdoorPath, "/presets/")
+	require.Equal(t, http.StatusOK, c.do(http.MethodPost, outdoorPath+"/items", url.Values{"name": {"Guidebook"}}).Code)
+
+	duplicate := c.do(http.MethodPost, climbingPath+"/subpresets", url.Values{"name": {"outdoor"}})
+	assert.Equal(t, http.StatusUnprocessableEntity, duplicate.Code)
+	assert.Contains(t, duplicate.Body.String(), "already exists")
+
+	parentPage := c.do(http.MethodGet, climbingPath, nil).Body.String()
+	assert.Contains(t, parentPage, `href="`+outdoorPath+`"`)
+	assert.Contains(t, c.do(http.MethodGet, outdoorPath, nil).Body.String(), `href="`+climbingPath+`"`)
+
+	saved := c.do(http.MethodPost, outdoorPath, url.Values{"name": {"Outdoor"}, "icon": {"mountains"}})
+	require.Equal(t, http.StatusSeeOther, saved.Code)
+	assert.Equal(t, climbingPath, saved.Header().Get("Location"), "a saved sub-preset returns to its parent")
+
+	form := c.do(http.MethodGet, "/trips/new", nil).Body.String()
+	assert.Contains(t, form, `class="sub-picks"`)
+	assert.Contains(t, form, `name="preset" value="`+outdoorID+`"`)
+
+	tripForm := vacationForm()
+	tripForm.Set("preset", outdoorID)
+	trip := c.trip(c.createTrip(tripForm))
+	require.Len(t, trip.Sections, 1, "a sub-preset merges into its parent's section")
+	section := trip.Sections[0]
+	assert.Equal(t, "Climbing", section.Name)
+	assert.Equal(t, "Guidebook", section.Items[len(section.Items)-1].Name)
+}
+
 func TestAccessAndOrigin(t *testing.T) {
 	c := newClient(t, true)
 

@@ -1,5 +1,6 @@
-// Glue around htmx: the polling guard, dialogs and menus, "hide packed",
-// remembered section open state, focus restore after swaps, and toasts.
+// Glue around htmx: the polling guard, dialogs and menus, the preset picker,
+// "hide packed", remembered section open state, focus restore after swaps, and
+// toasts.
 (function () {
   "use strict";
 
@@ -34,6 +35,19 @@
       // A click on the dialog element itself is a click on its backdrop.
       target.closest("dialog")?.close();
     }
+  });
+
+  // ---- Preset picker ------------------------------------------------------
+  // Sub-presets only show under a checked parent. Clear them when the parent is
+  // unchecked, or hidden picks would still be submitted.
+  document.addEventListener("change", (event) => {
+    const input = event.target;
+    if (input.checked || !input.matches(".pick input")) return;
+    const subPicks = input.closest(".pick").nextElementSibling;
+    if (!subPicks?.matches(".sub-picks")) return;
+    subPicks.querySelectorAll("input:checked").forEach((subInput) => {
+      subInput.checked = false;
+    });
   });
 
   // ---- Hide packed --------------------------------------------------------

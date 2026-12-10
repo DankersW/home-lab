@@ -19,10 +19,6 @@ services:
         subtitle: "Shared packing lists for trips"
         tag: "Travel"
         url: "https://packing.dankers.io"
-  - name: "Media"
-    items:
-      - name: "jellyfin"
-      - name: "rsfeed"
   - name: "Infrastructure"
     icon: "fas fa-server"
     items:

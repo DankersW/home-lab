@@ -66,14 +66,21 @@ type presetsView struct {
 
 type presetView struct {
 	chrome
-	Preset store.Preset
-	People []string
-	Error  string
+	Preset         store.Preset
+	People         []string
+	Error          string
+	SubPresetName  string
+	SubPresetError string
 }
 
 type sectionCard struct {
 	TripID  int64
 	Section store.Section
+}
+
+type presetPicker struct {
+	Presets []store.Preset
+	Checked []int64
 }
 
 type presetPick struct {
@@ -101,6 +108,9 @@ var templateFuncs = template.FuncMap{
 	"hasID":     slices.Contains[[]int64],
 	"card": func(tripID int64, section store.Section) sectionCard {
 		return sectionCard{TripID: tripID, Section: section}
+	},
+	"picker": func(presets []store.Preset, checked []int64) presetPicker {
+		return presetPicker{Presets: presets, Checked: checked}
 	},
 	"pick": func(preset store.Preset, checked bool) presetPick {
 		return presetPick{Preset: preset, Checked: checked}

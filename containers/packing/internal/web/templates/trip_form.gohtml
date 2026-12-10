@@ -34,9 +34,7 @@
   {{if .Presets}}
   <fieldset class="field">
     <legend>Start from presets <em>optional</em></legend>
-    <div class="preset-picks">
-      {{range .Presets}}{{template "preset_pick" (pick . (hasID $.PresetIDs .ID))}}{{end}}
-    </div>
+    {{template "preset_picker" (picker .Presets .PresetIDs)}}
   </fieldset>
   {{end}}
 

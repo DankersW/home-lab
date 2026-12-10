@@ -137,6 +137,21 @@
 </a>
 {{end}}
 
+{{/* Checking a parent unfolds its sub-presets on the row below it; the grid
+     packs densely so the next preset fills the gap beside the parent. */}}
+{{define "preset_picker"}}
+<div class="preset-picks">
+  {{range .Presets}}
+  {{template "preset_pick" (pick . (hasID $.Checked .ID))}}
+  {{if .SubPresets}}
+  <div class="sub-picks" role="group" aria-label="{{.Name}} sub-presets">
+    {{range .SubPresets}}{{template "preset_pick" (pick . (hasID $.Checked .ID))}}{{end}}
+  </div>
+  {{end}}
+  {{end}}
+</div>
+{{end}}
+
 {{define "preset_pick"}}
 <label class="pick">
   <input type="checkbox" name="preset" value="{{.Preset.ID}}"{{if .Checked}} checked{{end}}>
@@ -146,6 +161,36 @@
     <span class="pick-count">{{.Preset.ItemCount}}</span>
   </span>
 </label>
+{{end}}
+
+{{define "sub_presets"}}{{$p := .Preset}}
+<section class="section card sub-presets" aria-labelledby="sub-presets-title">
+  <div class="section-title static">
+    <span class="section-name" id="sub-presets-title">Sub-presets</span>
+    <span class="section-count">{{len $p.SubPresets}}</span>
+  </div>
+  <p class="card-hint">Optional extras on top of {{$p.Name}}, like Outdoor. Their items join the {{$p.Name}} section.</p>
+  {{with $p.SubPresets}}
+  <ul class="items">
+    {{range .}}
+    <li><a class="item sub-preset-link" href="/presets/{{.ID}}">
+      {{icon .Icon}}
+      <span class="item-name">{{.Name}}</span>
+      <span class="chip">{{.ItemCount}} item{{if ne .ItemCount 1}}s{{end}}</span>
+      <span class="go">{{icon "caret-left"}}</span>
+    </a></li>
+    {{end}}
+  </ul>
+  {{end}}
+  <form method="post" action="/presets/{{$p.ID}}/subpresets" class="add-item">
+    <div class="add-row">
+      <span class="add-ico">{{icon "plus"}}</span>
+      <input name="name" value="{{.SubPresetName}}" placeholder="Add sub-preset" required maxlength="80" autocomplete="off" aria-label="New sub-preset name"{{if .SubPresetError}} aria-invalid="true" aria-describedby="sub-preset-error"{{end}}>
+      <button class="btn secondary sm">Create</button>
+    </div>
+    {{if .SubPresetError}}<p class="field-error" id="sub-preset-error" role="alert">{{.SubPresetError}}</p>{{end}}
+  </form>
+</section>
 {{end}}
 
 {{define "icon_picker"}}

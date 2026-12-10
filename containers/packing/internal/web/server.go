@@ -76,6 +76,7 @@ func (s *Server) Handler() http.Handler {
 	app.HandleFunc("GET /presets/{preset}", s.showPreset)
 	app.HandleFunc("POST /presets/{preset}", s.updatePreset)
 	app.HandleFunc("POST /presets/{preset}/delete", s.deletePreset)
+	app.HandleFunc("POST /presets/{preset}/subpresets", s.createSubPreset)
 	app.HandleFunc("POST /presets/{preset}/items", s.addPresetItem)
 	app.HandleFunc("POST /presets/{preset}/items/{item}/delete", s.deletePresetItem)
 

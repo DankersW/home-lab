@@ -32,10 +32,8 @@
 <dialog id="add-preset" class="sheet" aria-labelledby="add-preset-title">
   <form hx-post="/trips/{{$t.ID}}/presets" hx-target="#trip-body" hx-swap="outerHTML" data-close-on-success>
     <h2 id="add-preset-title">Add presets</h2>
-    <p class="muted">Each preset lands in its own section. Items already in that section are skipped.</p>
-    <div class="preset-picks">
-      {{range .Presets}}{{template "preset_pick" (pick . false)}}{{end}}
-    </div>
+    <p class="muted">Each preset lands in its own section, sub-presets in their parent's. Items already in that section are skipped.</p>
+    {{template "preset_picker" (picker .Presets nil)}}
     <div class="sheet-actions">
       <button type="button" class="btn ghost" data-close>Cancel</button>
       <button class="btn primary">{{icon "plus"}}<span>Add to trip</span></button>

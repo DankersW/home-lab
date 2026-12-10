@@ -59,13 +59,15 @@ services:
       MINIO_ROOT_PASSWORD_FILE: /run/secrets/minio_secret_key
 
   homer:
-    image: b4bz/homer:v26.4.2
+    build:
+      context: ./containers/homer
+    image: homelab/homer:v26.4.2
     container_name: homer_dashboard
     restart: unless-stopped
     ports:
       - "8080:8080"
     volumes:
-      - ./containers/homer/assets/config.yml:/www/assets/config.yml
+      - ./containers/homer/assets:/config:ro
     networks:
       - homelab
     environment:

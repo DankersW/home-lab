@@ -11,9 +11,36 @@ func (s *Server) listPresets(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) createPreset(w http.ResponseWriter, r *http.Request) {
 	name := r.FormValue("name")
-	presetID, err := s.store.CreatePreset(r.Context(), name, defaultIcon)
+	presetID, err := s.store.CreatePreset(r.Context(), 0, name, defaultIcon)
 	if message, ok := validationMessage(err); ok {
 		s.renderPresets(w, r, http.StatusUnprocessableEntity, name, message)
+		return
+	}
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	redirect(w, r, fmt.Sprintf("/presets/%d", presetID))
+}
+
+// createSubPreset adds a sub-preset that starts with its parent's icon.
+func (s *Server) createSubPreset(w http.ResponseWriter, r *http.Request) {
+	parentID, err := pathID(r, "preset")
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	parent, err := s.store.GetPreset(r.Context(), parentID)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	name := r.FormValue("name")
+	presetID, err := s.store.CreatePreset(r.Context(), parentID, name, parent.Icon)
+	if message, ok := validationMessage(err); ok {
+		s.renderPreset(w, r, http.StatusUnprocessableEntity, parentID, "", func(v *presetView) {
+			v.SubPresetName, v.SubPresetError = name, message
+		})
 		return
 	}
 	if err != nil {
@@ -38,6 +65,11 @@ func (s *Server) updatePreset(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	returnURL, err := s.presetReturnURL(r, presetID)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
 	name, icon := r.FormValue("name"), iconOrDefault(r.FormValue("icon"))
 	err = s.store.UpdatePreset(r.Context(), presetID, name, icon)
 	if message, ok := validationMessage(err); ok {
@@ -50,7 +82,7 @@ func (s *Server) updatePreset(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	redirect(w, r, "/presets")
+	redirect(w, r, returnURL)
 }
 
 func (s *Server) deletePreset(w http.ResponseWriter, r *http.Request) {
@@ -59,11 +91,29 @@ func (s *Server) deletePreset(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	returnURL, err := s.presetReturnURL(r, presetID)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
 	if err := s.store.DeletePreset(r.Context(), presetID); err != nil {
 		s.fail(w, r, err)
 		return
 	}
-	redirect(w, r, "/presets")
+	redirect(w, r, returnURL)
+}
+
+// presetReturnURL is where saving or deleting a preset lands: the parent's
+// editor for a sub-preset, the preset list otherwise.
+func (s *Server) presetReturnURL(r *http.Request, presetID int64) (string, error) {
+	preset, err := s.store.GetPreset(r.Context(), presetID)
+	if err != nil {
+		return "", err
+	}
+	if preset.ParentID != 0 {
+		return fmt.Sprintf("/presets/%d", preset.ParentID), nil
+	}
+	return "/presets", nil
 }
 
 func (s *Server) addPresetItem(w http.ResponseWriter, r *http.Request) {

@@ -146,12 +146,7 @@ func (s *Store) CreateTrip(ctx context.Context, in TripInput, sourceTripID int64
 				return err
 			}
 		}
-		for _, presetID := range presetIDs {
-			if err := importPreset(ctx, tx, tripID, presetID); err != nil {
-				return err
-			}
-		}
-		return nil
+		return importPresets(ctx, tx, tripID, presetIDs)
 	})
 	return tripID, err
 }
@@ -228,30 +223,51 @@ func (s *Store) DeleteTrip(ctx context.Context, id int64) error {
 
 // ImportPresets merges each preset into the trip section that carries the
 // preset's name (created if missing), skipping items already in that section.
+// A sub-preset brings its parent along and merges into the parent's section.
 func (s *Store) ImportPresets(ctx context.Context, tripID int64, presetIDs []int64) error {
 	return s.withTx(ctx, func(tx *sql.Tx) error {
 		if err := requireTrip(ctx, tx, tripID); err != nil {
 			return err
 		}
-		for _, presetID := range presetIDs {
-			if err := importPreset(ctx, tx, tripID, presetID); err != nil {
-				return err
-			}
-		}
-		return nil
+		return importPresets(ctx, tx, tripID, presetIDs)
 	})
 }
 
+// importPresets imports each preset once, a parent always before its
+// sub-presets so the parent's items lead the section.
+func importPresets(ctx context.Context, tx *sql.Tx, tripID int64, presetIDs []int64) error {
+	imported := make(map[int64]bool, len(presetIDs))
+	for _, presetID := range presetIDs {
+		parentID, err := presetParentID(ctx, tx, presetID)
+		if err != nil {
+			return err
+		}
+		for _, id := range []int64{parentID, presetID} {
+			if id == 0 || imported[id] {
+				continue
+			}
+			imported[id] = true
+			if err := importPreset(ctx, tx, tripID, id); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
 func importPreset(ctx context.Context, tx *sql.Tx, tripID, presetID int64) error {
-	var name string
-	err := tx.QueryRowContext(ctx, `SELECT name FROM presets WHERE id = ?`, presetID).Scan(&name)
+	var sectionName string
+	err := tx.QueryRowContext(ctx, `
+		SELECT COALESCE(parent.name, p.name)
+		FROM presets p LEFT JOIN presets parent ON parent.id = p.parent_id
+		WHERE p.id = ?`, presetID).Scan(&sectionName)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ErrNotFound
 	}
 	if err != nil {
 		return fmt.Errorf("store: get preset %d: %w", presetID, err)
 	}
-	sectionID, err := ensureSection(ctx, tx, tripID, name)
+	sectionID, err := ensureSection(ctx, tx, tripID, sectionName)
 	if err != nil {
 		return err
 	}

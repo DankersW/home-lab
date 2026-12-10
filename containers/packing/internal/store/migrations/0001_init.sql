@@ -31,11 +31,17 @@ CREATE TABLE items (
 
 CREATE INDEX items_section_id ON items (section_id);
 
+-- Presets nest one level deep: a sub-preset (parent_id set) is always added to
+-- trips together with its parent. Names are unique among siblings.
 CREATE TABLE presets (
-    id   INTEGER PRIMARY KEY,
-    name TEXT    NOT NULL UNIQUE COLLATE NOCASE,
-    icon TEXT    NOT NULL
+    id        INTEGER PRIMARY KEY,
+    parent_id INTEGER REFERENCES presets (id) ON DELETE CASCADE,
+    name      TEXT    NOT NULL COLLATE NOCASE,
+    icon      TEXT    NOT NULL
 );
+
+CREATE INDEX presets_parent_id ON presets (parent_id);
+CREATE UNIQUE INDEX presets_sibling_name ON presets (COALESCE(parent_id, 0), name);
 
 CREATE TABLE preset_items (
     id        INTEGER PRIMARY KEY,

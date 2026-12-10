@@ -1,18 +1,28 @@
 {{define "content"}}{{$p := .Preset}}
 <header class="topbar">
+  {{if $p.ParentID}}
+  <a class="icon-btn" href="/presets/{{$p.ParentID}}" title="Back to {{$p.ParentName}}" aria-label="Back to {{$p.ParentName}}">{{icon "caret-left"}}</a>
+  {{else}}
   <a class="icon-btn" href="/presets" title="All presets" aria-label="All presets">{{icon "caret-left"}}</a>
+  {{end}}
   <button type="button" class="icon-btn danger" data-open="delete-preset" title="Delete preset" aria-label="Delete preset">{{icon "trash"}}</button>
 </header>
 
 <section class="trip-hero">
   <span class="tile-icon lg">{{icon $p.Icon}}</span>
   <div class="trip-hero-text">
+    {{if $p.ParentID}}<p class="eyebrow">{{$p.ParentName}}</p>{{end}}
     <h1>{{$p.Name}}</h1>
-    <p class="meta"><span>Changes to items save instantly. Trips that already use this preset keep their own copy.</span></p>
+    <p class="meta"><span>
+      {{- if $p.ParentID}}Always added together with {{$p.ParentName}}, into its section. {{end -}}
+      Changes to items save instantly. Trips that already use this preset keep their own copy.
+    </span></p>
   </div>
 </section>
 
 {{template "preset_items" $p}}
+
+{{if not $p.ParentID}}{{template "sub_presets" .}}{{end}}
 
 <form method="post" action="/presets/{{$p.ID}}" class="form card">
   <h2 class="card-title">Details</h2>
@@ -30,7 +40,10 @@
 <dialog id="delete-preset" class="sheet" aria-labelledby="delete-preset-title">
   <form method="post" action="/presets/{{$p.ID}}/delete">
     <h2 id="delete-preset-title">Delete “{{$p.Name}}”?</h2>
-    <p class="muted">Trips that already use it keep their items.</p>
+    <p class="muted">
+      {{- with len $p.SubPresets}}Its {{.}} sub-preset{{if ne . 1}}s are{{else}} is{{end}} deleted too. {{end -}}
+      Trips that already use it keep their items.
+    </p>
     <div class="sheet-actions">
       <button type="button" class="btn ghost" data-close>Cancel</button>
       <button class="btn danger">{{icon "trash"}}<span>Delete preset</span></button>

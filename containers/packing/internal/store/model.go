@@ -76,12 +76,18 @@ type Item struct {
 	Position int
 }
 
+// Preset nests one level deep: a top-level preset (ParentID 0) may have
+// SubPresets; a sub-preset is always added to trips together with its parent,
+// into the parent's section.
 type Preset struct {
-	ID        int64
-	Name      string
-	Icon      string
-	ItemCount int
-	Items     []Item
+	ID         int64
+	ParentID   int64
+	ParentName string
+	Name       string
+	Icon       string
+	ItemCount  int
+	Items      []Item
+	SubPresets []Preset
 }
 
 // SplitByDate separates trips that are still relevant (ending today or later,

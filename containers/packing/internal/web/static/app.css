@@ -492,7 +492,13 @@ section.group:first-of-type { margin-top: 0; }
 
 /* ---- Forms ---------------------------------------------------------- */
 .form { display: flex; flex-direction: column; gap: 24px; max-width: 640px; padding: 20px; }
-#preset-items { max-width: 640px; margin-bottom: 16px; }
+#preset-items, .sub-presets { max-width: 640px; margin-bottom: 16px; }
+.card-hint { padding: 0 20px 8px; color: var(--muted); }
+.sub-preset-link { color: var(--text); }
+.sub-preset-link:hover { color: var(--text); background: rgba(255, 255, 255, .04); }
+.sub-preset-link > .ico { color: var(--muted); }
+.sub-preset-link .go { display: inline-grid; padding-right: 8px; color: var(--faint); transform: rotate(180deg); }
+.add-item .field-error { margin: 0 0 12px 36px; }
 .field { display: flex; flex-direction: column; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .field .label, .field legend { padding: 0; font-weight: 500; color: var(--muted); }
 .field legend { margin-bottom: 8px; }
@@ -538,7 +544,18 @@ section.group:first-of-type { margin-top: 0; }
 .icon-choice input:checked + span { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
 .icon-choice input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-.preset-picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(152px, 1fr)); gap: 8px; }
+.preset-picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(152px, 1fr)); grid-auto-flow: dense; gap: 8px; }
+.sub-picks {
+  display: none;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+  margin-left: 20px;
+  padding-left: 12px;
+  border-left: 2px solid var(--accent-soft);
+}
+.pick:has(input:checked) + .sub-picks { display: grid; }
+.sub-picks .pick-body { height: 40px; }
 .pick input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .pick-body {
   display: flex;

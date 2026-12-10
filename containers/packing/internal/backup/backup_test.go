@@ -46,7 +46,7 @@ func TestRunIsChangeGatedAndPrunes(t *testing.T) {
 	require.NoError(t, err)
 	assert.False(t, taken, "unchanged database is skipped")
 
-	_, err = s.CreatePreset(ctx, "Camping", "tent")
+	_, err = s.CreatePreset(ctx, 0, "Camping", "tent")
 	require.NoError(t, err)
 	time.Sleep(time.Second) // snapshot names have second resolution
 	taken, err = backup.Run(ctx, cfg, logger)
