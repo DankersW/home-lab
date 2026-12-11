@@ -35,7 +35,11 @@ type Server struct {
 // New parses the embedded templates once. Each page gets its own clone of the
 // shared layout so every page can define its own "content" block.
 func New(s *store.Store, logger *slog.Logger, requireAuth bool) (*Server, error) {
-	base, err := template.New("").Funcs(templateFuncs).
+	assets, err := hashAssets(staticFS, "static")
+	if err != nil {
+		return nil, err
+	}
+	base, err := template.New("").Funcs(templateFuncs(assets)).
 		ParseFS(templateFS, "templates/layout.gohtml", "templates/partials.gohtml")
 	if err != nil {
 		return nil, err

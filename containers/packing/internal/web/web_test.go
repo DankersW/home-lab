@@ -65,16 +65,34 @@ func (c *client) trip(id int64) store.Trip {
 	return trip
 }
 
-func vacationForm() url.Values {
-	return url.Values{
-		"name": {"Vacation X"}, "destination": {"Lisbon"}, "icon": {"island"},
-		"start": {"2026-07-12"}, "end": {"2026-07-26"}, "preset": {"1", "2"},
+func (c *client) createPreset(parentID int64, name string, itemNames ...string) int64 {
+	c.t.Helper()
+	ctx := context.Background()
+	id, err := c.store.CreatePreset(ctx, parentID, name, "tent")
+	require.NoError(c.t, err)
+	for _, itemName := range itemNames {
+		require.NoError(c.t, c.store.AddPresetItem(ctx, id, store.Item{Name: itemName}))
 	}
+	return id
+}
+
+func vacationForm(presetIDs ...int64) url.Values {
+	form := url.Values{
+		"name": {"Vacation X"}, "destination": {"Lisbon"}, "icon": {"island"},
+		"start": {"2026-07-12"}, "end": {"2026-07-26"},
+	}
+	for _, id := range presetIDs {
+		form.Add("preset", itoa(id))
+	}
+	return form
 }
 
 func TestTripFlow(t *testing.T) {
 	c := newClient(t, true)
-	tripID := c.createTrip(vacationForm())
+	basics := c.createPreset(0, "Basics", "Passport / ID", "Wallet")
+	clothes := c.createPreset(0, "Clothes", "Socks")
+	climbing := c.createPreset(0, "Climbing", "Climbing shoes")
+	tripID := c.createTrip(vacationForm(basics, clothes))
 	trip := c.trip(tripID)
 	require.Len(t, trip.Sections, 2)
 	assert.Equal(t, "Basics", trip.Sections[0].Name)
@@ -85,7 +103,6 @@ func TestTripFlow(t *testing.T) {
 	assert.Contains(t, page.Body.String(), "Vacation X")
 	assert.Contains(t, page.Body.String(), "Passport / ID")
 
-	climbing := int64(7)
 	body := c.do(http.MethodPost, "/trips/"+itoa(tripID)+"/presets", url.Values{"preset": {itoa(climbing)}})
 	require.Equal(t, http.StatusOK, body.Code)
 	assert.Contains(t, body.Body.String(), `id="trip-body"`)
@@ -148,7 +165,8 @@ func TestHomeSplitsUpcomingAndPast(t *testing.T) {
 
 func TestValidationErrors(t *testing.T) {
 	c := newClient(t, true)
-	tripID := c.createTrip(vacationForm())
+	c.createPreset(0, "Climbing")
+	tripID := c.createTrip(vacationForm(c.createPreset(0, "Basics", "Wallet")))
 	sectionID := c.trip(tripID).Sections[0].ID
 
 	tests := []struct {
@@ -199,8 +217,8 @@ func TestPresetEditing(t *testing.T) {
 }
 
 func TestSubPresets(t *testing.T) {
-	const climbingPath = "/presets/7" // seeded by migration 0002
 	c := newClient(t, true)
+	climbingPath := "/presets/" + itoa(c.createPreset(0, "Climbing", "Harness"))
 
 	created := c.do(http.MethodPost, climbingPath+"/subpresets", url.Values{"name": {"Outdoor"}})
 	require.Equal(t, http.StatusSeeOther, created.Code, created.Body.String())
@@ -256,6 +274,28 @@ func TestAccessAndOrigin(t *testing.T) {
 	rec = httptest.NewRecorder()
 	c.handler.ServeHTTP(rec, crossSite)
 	assert.Equal(t, http.StatusForbidden, rec.Code)
+}
+
+func TestAssetURLsCarryContentHash(t *testing.T) {
+	c := newClient(t, true)
+	page := c.do(http.MethodGet, "/presets", nil).Body.String()
+	for _, name := range []string{"app.css", "app.js", "icons.svg"} {
+		url := regexp.MustCompile(`/static/` + regexp.QuoteMeta(name) + `\?v=[0-9a-f]{12}`).FindString(page)
+		require.NotEmpty(t, url, "%s is not versioned", name)
+		assert.Equal(t, http.StatusOK, c.do(http.MethodGet, url, nil).Code, url)
+	}
+}
+
+func TestPickableIconsExistInSprite(t *testing.T) {
+	c := newClient(t, true)
+	form := c.do(http.MethodGet, "/trips/new", nil).Body.String()
+	sprite := c.do(http.MethodGet, "/static/icons.svg", nil).Body.String()
+
+	choices := regexp.MustCompile(`name="icon" value="([a-z-]+)"`).FindAllStringSubmatch(form, -1)
+	require.NotEmpty(t, choices)
+	for _, choice := range choices {
+		assert.Contains(t, sprite, `<symbol id="`+choice[1]+`"`, "icon %q is pickable but missing from the sprite", choice[1])
+	}
 }
 
 func itoa(n int64) string {

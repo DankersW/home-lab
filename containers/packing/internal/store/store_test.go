@@ -59,16 +59,10 @@ func snapshot(t *testing.T, s *store.Store, tripID int64) sectionSnapshot {
 	return snap
 }
 
-func TestSeededPresets(t *testing.T) {
-	s := openStore(t)
-	presets, err := s.ListPresets(context.Background())
+func TestFreshStoreHasNoPresets(t *testing.T) {
+	presets, err := openStore(t).ListPresets(context.Background())
 	require.NoError(t, err)
-	names := []string{}
-	for _, preset := range presets {
-		names = append(names, preset.Name)
-		assert.Positive(t, preset.ItemCount, preset.Name)
-	}
-	assert.Equal(t, []string{"Baby", "Basics", "Beach", "Climbing", "Clothes", "Electronics", "Ski", "Toiletries"}, names)
+	assert.Empty(t, presets)
 }
 
 func TestImportPresetsMerge(t *testing.T) {
@@ -130,15 +124,11 @@ func TestImportPresetsMerge(t *testing.T) {
 	}
 }
 
-// climbingID and skiID are seeded by migration 0002.
-const (
-	skiID      int64 = 6
-	climbingID int64 = 7
-)
-
 func TestSubPresets(t *testing.T) {
 	ctx := context.Background()
 	s := openStore(t)
+	climbingID := createPreset(t, s, 0, "Climbing", store.Item{Name: "Harness"})
+	skiID := createPreset(t, s, 0, "Ski", store.Item{Name: "Goggles"})
 	outdoor := createPreset(t, s, climbingID, "Outdoor", store.Item{Name: "Rope"}, store.Item{Name: "Guidebook"})
 	skiOutdoor := createPreset(t, s, skiID, "outdoor")
 
@@ -166,30 +156,25 @@ func TestSubPresets(t *testing.T) {
 func TestImportSubPreset(t *testing.T) {
 	tests := []struct {
 		name  string
-		picks func(outdoor int64) []int64
+		picks func(climbing, outdoor int64) []int64
 	}{
-		{"parent then sub-preset", func(outdoor int64) []int64 { return []int64{climbingID, outdoor} }},
-		{"sub-preset before parent", func(outdoor int64) []int64 { return []int64{outdoor, climbingID} }},
-		{"sub-preset alone brings its parent", func(outdoor int64) []int64 { return []int64{outdoor} }},
+		{"parent then sub-preset", func(climbing, outdoor int64) []int64 { return []int64{climbing, outdoor} }},
+		{"sub-preset before parent", func(climbing, outdoor int64) []int64 { return []int64{outdoor, climbing} }},
+		{"sub-preset alone brings its parent", func(_, outdoor int64) []int64 { return []int64{outdoor} }},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			ctx := context.Background()
 			s := openStore(t)
-			climbing, err := s.GetPreset(ctx, climbingID)
-			require.NoError(t, err)
-			outdoor := createPreset(t, s, climbingID, "Outdoor", store.Item{Name: "Rope"}, store.Item{Name: "Guidebook"})
+			climbing := createPreset(t, s, 0, "Climbing", store.Item{Name: "Harness"}, store.Item{Name: "Rope"})
+			outdoor := createPreset(t, s, climbing, "Outdoor", store.Item{Name: "Rope"}, store.Item{Name: "Guidebook"})
 			tripID, err := s.CreateTrip(ctx, tripInput(t, "Fontainebleau"), 0, nil)
 			require.NoError(t, err)
 
-			require.NoError(t, s.ImportPresets(ctx, tripID, tt.picks(outdoor)))
+			require.NoError(t, s.ImportPresets(ctx, tripID, tt.picks(climbing, outdoor)))
 
-			want := []string{}
-			for _, item := range climbing.Items {
-				want = append(want, item.Name+"/")
-			}
-			want = append(want, "Guidebook/") // Rope is already in Climbing
-			assert.Equal(t, sectionSnapshot{"Climbing": want}, snapshot(t, s, tripID))
+			// Rope is already in Climbing, so Outdoor only adds the Guidebook.
+			assert.Equal(t, sectionSnapshot{"Climbing": {"Harness/", "Rope/", "Guidebook/"}}, snapshot(t, s, tripID))
 		})
 	}
 }
@@ -265,7 +250,8 @@ func TestDeleteItemAndUndoKeepsPosition(t *testing.T) {
 func TestDeleteTripCascades(t *testing.T) {
 	ctx := context.Background()
 	s := openStore(t)
-	tripID, err := s.CreateTrip(ctx, tripInput(t, "Trip"), 0, []int64{1})
+	presetID := createPreset(t, s, 0, "Basics", store.Item{Name: "Wallet"})
+	tripID, err := s.CreateTrip(ctx, tripInput(t, "Trip"), 0, []int64{presetID})
 	require.NoError(t, err)
 
 	require.NoError(t, s.DeleteTrip(ctx, tripID))
@@ -278,6 +264,7 @@ func TestDeleteTripCascades(t *testing.T) {
 func TestValidation(t *testing.T) {
 	ctx := context.Background()
 	s := openStore(t)
+	climbingID := createPreset(t, s, 0, "Climbing")
 	tests := []struct {
 		name string
 		run  func() error
@@ -294,7 +281,7 @@ func TestValidation(t *testing.T) {
 			return err
 		}},
 		{"duplicate preset name", func() error {
-			_, err := s.CreatePreset(ctx, 0, "basics", "tent")
+			_, err := s.CreatePreset(ctx, 0, "climbing", "tent")
 			return err
 		}},
 		{"duplicate sub-preset name", func() error {
@@ -310,7 +297,7 @@ func TestValidation(t *testing.T) {
 			return err
 		}},
 		{"negative quantity", func() error {
-			return s.AddPresetItem(ctx, 1, store.Item{Name: "Socks", Quantity: -1})
+			return s.AddPresetItem(ctx, climbingID, store.Item{Name: "Socks", Quantity: -1})
 		}},
 	}
 	for _, tt := range tests {

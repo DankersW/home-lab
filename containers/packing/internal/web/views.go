@@ -13,10 +13,18 @@ const defaultIcon = "suitcase-rolling"
 
 // pickableIcons are the sprite symbols offered for trips and presets.
 var pickableIcons = []string{
-	"suitcase-rolling", "airplane-tilt", "car", "bicycle", "boat", "mountains",
-	"tent", "campfire", "umbrella-simple", "island", "snowflake", "sun",
-	"buildings", "park", "backpack", "briefcase", "heart", "baby",
-	"t-shirt", "tooth", "plugs", "first-aid-kit", "device-mobile", "package",
+	// travel
+	"suitcase-rolling", "airplane-tilt", "car", "van", "train", "bicycle", "boat", "sailboat",
+	// places
+	"mountains", "tent", "campfire", "house", "tree-evergreen", "park", "island",
+	"umbrella-simple", "waves", "buildings", "sun", "snowflake",
+	// activities
+	"person-simple-hike", "person-simple-run", "person-simple-swim", "surfboard",
+	"person-simple-ski", "person-simple-snowboard", "ice-skate", "nordic-skate", "hockey",
+	"fish", "barbell", "tennis-ball", "binoculars", "camera", "music-notes",
+	// gear and people
+	"backpack", "briefcase", "t-shirt", "tooth", "plugs", "first-aid-kit",
+	"device-mobile", "package", "heart", "baby", "dog", "gift",
 }
 
 func iconOrDefault(name string) string {
@@ -99,31 +107,34 @@ type undoView struct {
 	Item      store.Item
 }
 
-var templateFuncs = template.FuncMap{
-	"icon":      icon,
-	"dateRange": dateRange,
-	"isoDate":   isoDate,
-	"when":      func(trip store.Trip) string { return when(trip, time.Now()) },
-	"percent":   percent,
-	"hasID":     slices.Contains[[]int64],
-	"card": func(tripID int64, section store.Section) sectionCard {
-		return sectionCard{TripID: tripID, Section: section}
-	},
-	"picker": func(presets []store.Preset, checked []int64) presetPicker {
-		return presetPicker{Presets: presets, Checked: checked}
-	},
-	"pick": func(preset store.Preset, checked bool) presetPick {
-		return presetPick{Preset: preset, Checked: checked}
-	},
-	"iconChoices": func(selected string) iconPicker {
-		return iconPicker{Icons: pickableIcons, Selected: iconOrDefault(selected)}
-	},
+func templateFuncs(assets assetURLs) template.FuncMap {
+	return template.FuncMap{
+		"asset":     assets.url,
+		"icon":      func(name string) template.HTML { return icon(assets["icons.svg"], name) },
+		"dateRange": dateRange,
+		"isoDate":   isoDate,
+		"when":      func(trip store.Trip) string { return when(trip, time.Now()) },
+		"percent":   percent,
+		"hasID":     slices.Contains[[]int64],
+		"card": func(tripID int64, section store.Section) sectionCard {
+			return sectionCard{TripID: tripID, Section: section}
+		},
+		"picker": func(presets []store.Preset, checked []int64) presetPicker {
+			return presetPicker{Presets: presets, Checked: checked}
+		},
+		"pick": func(preset store.Preset, checked bool) presetPick {
+			return presetPick{Preset: preset, Checked: checked}
+		},
+		"iconChoices": func(selected string) iconPicker {
+			return iconPicker{Icons: pickableIcons, Selected: iconOrDefault(selected)}
+		},
+	}
 }
 
-func icon(name string) template.HTML {
+func icon(spriteURL, name string) template.HTML {
 	return template.HTML(fmt.Sprintf(
-		`<svg class="ico" aria-hidden="true"><use href="/static/icons.svg#%s"></use></svg>`,
-		template.HTMLEscapeString(name)))
+		`<svg class="ico" aria-hidden="true"><use href="%s#%s"></use></svg>`,
+		template.HTMLEscapeString(spriteURL), template.HTMLEscapeString(name)))
 }
 
 func isoDate(t time.Time) string {

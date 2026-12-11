@@ -59,7 +59,8 @@ func TestRunIsChangeGatedAndPrunes(t *testing.T) {
 	t.Cleanup(func() { require.NoError(t, restored.Close()) })
 	presets, err := restored.ListPresets(ctx)
 	require.NoError(t, err)
-	assert.Len(t, presets, 9, "snapshot is a usable database with the new preset")
+	require.Len(t, presets, 1, "snapshot is a usable database with the new preset")
+	assert.Equal(t, "Camping", presets[0].Name)
 }
 
 func TestRunFailsWithoutDatabase(t *testing.T) {
